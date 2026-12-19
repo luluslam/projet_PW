@@ -1,0 +1,10 @@
+{% macro badge(texte, variante = 'info') %}
+    <span class="badge badge-{{ variante }}">{{ texte }}</span>
+{% endmacro %}
+
+{% macro competences(codes, libelles) %}
+    {% import _self as ui %}
+    {% for code in codes %}
+        {{ ui.badge(libelles[code]|default(code), 'success') }}
+    {% endfor %}
+{% endmacro %}

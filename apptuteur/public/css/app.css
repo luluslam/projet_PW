@@ -1,0 +1,6 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #222; }
+
+.badge { display: inline-block; background: #e37fb4; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.badge-info { background: #6caed2; }
+.badge-success { background: #2ecc71; }
+.badge-warning { background: #f1c40f; }

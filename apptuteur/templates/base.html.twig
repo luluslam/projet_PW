@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}App Tuteur{% endblock %}</title>
+
+    {% block stylesheets %}
+        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {% endblock %}
+</head>
+<body>
+    <nav>
+        <strong>App Tuteur</strong>
+        <a href="{{ path('tuteur_index') }}">Tuteurs</a>
+        <a href="#">Étudiants</a>
+        <a href="#">Sujets</a>
+    </nav>
+
+    <main>
+        {% block body %}{% endblock %}
+    </main>
+
+    <footer>
+        &copy; {{ 'now'|date('Y') }} – App Tuteur
+    </footer>
+
+    {% block javascripts %}{% endblock %}
+</body>
+</html>
