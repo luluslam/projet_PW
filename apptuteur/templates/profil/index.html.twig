@@ -2,22 +2,38 @@
 
 {% block title %}
 
-    Profils – {{ parent() }}
+Profils – {{ parent() }}
 
 {% endblock %}
 
 {% block body %}
-
     <h1>Profils</h1>
 
-        {% for profil in profils %}
+    <p><a class="btn" href="{{ path('profil_nouveau') }}">Nouveau profil</a></p>
 
-    {% include 'profil/_carte.html.twig' with {profil: profil} %}
+    <form method="get" action="{{ path('profil_index') }}" class="recherche">
+        <label>Ville
+            <input name="ville" value="{{ ville }}">
+        </label>
+
+        <label>Pseudo
+            <input name="pseudo" value="{{ pseudo }}">
+        </label>
+        <button type="submit">Rechercher</button>
+
+        <a href="{{ path('profil_index') }}">Réinitialiser</a>
+
+    </form>
+
+    {% for profil in profils %}
+
+        {{ include('profil/_carte.html.twig', {profil: profil}) }}
+
+        <!--<p><a href="{{ path('profil_show', {id: profil.id}) }}">Voir</a></p>-->
 
     {% else %}
 
-        <p>Aucun profil.</p>
-
+        <p>Aucun profil</p>
     {% endfor %}
 
 {% endblock %}

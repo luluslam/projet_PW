@@ -40,4 +40,23 @@ class ProfilRepository extends ServiceEntityRepository
     //            ->getOneOrNullResult()
     //        ;
     //    }
+
+
+
+    public function rechercher(string $ville, string $pseudo): array
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->andWhere('p.actif = :actif')
+            ->setParameter('actif', true)
+            ->orderBy('p.pseudo', 'ASC');
+        if ($ville !== '') {
+            $qb->andWhere('p.ville = :ville')
+                ->setParameter('ville', $ville);
+        }
+        if ($pseudo !== '') {  // Querybuilder
+            $qb->andWhere('p.pseudo LIKE :pseudo')
+                ->setParameter('pseudo', '%' . $pseudo . '%');
+        }
+        return $qb->getQuery()->getResult();
+    }
 }

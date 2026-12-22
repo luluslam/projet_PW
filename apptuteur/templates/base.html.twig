@@ -11,12 +11,11 @@
 
 <main>
 
-<!-- C'est pour activer les messages flash -->
+<!-- C'est pour activer les messages flash-->
     {% for message in app.flashes('success') %}
         <div class="flash flash-success">{{ message }}</div>
     {% endfor %}
 
-    {% block body %}{% endblock %}
 </main>
 
 <body>

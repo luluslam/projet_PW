@@ -12,12 +12,16 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class ProfilController extends AbstractController
 {
-
     #[Route('/profils', name: 'profil_index', methods: ['GET'])]
-    public function index(ProfilRepository $repo): Response
+    public function index(Request $request, ProfilRepository $repo): Response
     {
+        $ville = trim((string) $request->query->get('ville', ''));
+        $pseudo = trim((string) $request->query->get('pseudo', ''));
+
         return $this->render('profil/index.html.twig', [
-            'profils' => $repo->findBy(['actif' => true], ['pseudo' => 'ASC']),
+            'profils' => $repo->rechercher($ville, $pseudo),
+            'ville' => $ville,
+            'pseudo' => $pseudo,
         ]);
     }
 
@@ -43,13 +47,16 @@ class ProfilController extends AbstractController
         $valeurs = [];
         $erreurs = [];
 
+
+        // Si c'est la méthode POST
         if ($request->isMethod('POST')) {
 
-            // Vérification du jeton
+            // Vérification du jeton CSRF
             if (!$this->isCsrfTokenValid('profil_nouveau', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide');
             }
 
+            // On récupère avec les getters
             $valeurs = [
                 'pseudo' => trim((string) $request->request->get('pseudo', '')),
                 'dateNaissance' => trim((string) $request->request->get('dateNaissance', '')),
@@ -58,28 +65,30 @@ class ProfilController extends AbstractController
             ];
 
             // Pseudo
-            if ($valeurs['pseudo'] === '') {
+            if ($valeurs['pseudo'] == '') {
                 $erreurs[] = 'Le pseudo est obligatoire.';
             } elseif (mb_strlen($valeurs['pseudo']) > 50) {
                 $erreurs[] = 'Le pseudo ne doit pas dépasser 50 caractères.';
+            } elseif ($repo->findOneBy(['pseudo' => $valeurs['pseudo']]) !== null) {
+                $erreurs[] = 'Ce pseudo est déjà utilisé.';
             }
 
-            // Ville
-            if ($valeurs['ville'] === '') {
+            // Ville 
+            if ($valeurs['ville'] == '') {
                 $erreurs[] = 'La ville est obligatoire.';
             } elseif (mb_strlen($valeurs['ville']) > 100) {
                 $erreurs[] = 'La ville ne doit pas dépasser 100 caractères.';
             }
 
-            // Description non vide
+            // Description
             if ($valeurs['description'] === '') {
                 $erreurs[] = 'La présentation est obligatoire.';
             }
 
-            // Date de naissance et âge (vérifier que les infos sont correctes et cohérentes)
+            // Date de naissance
             $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeurs['dateNaissance']);
 
-            if ($date === false || $date->format('Y-m-d') !== $valeurs['dateNaissance']) {
+            if ($date == false || $date->format('Y-m-d') != $valeurs['dateNaissance']) {
                 $erreurs[] = 'La date de naissance est invalide.';
             } else {
                 $aujourdhui = new \DateTimeImmutable('today');
@@ -91,23 +100,25 @@ class ProfilController extends AbstractController
                 }
             }
 
-            if (count($erreurs) === 0) {
-                $profil = new Profil();  // nouveau profil
+            // Pas d'erreur (le tableau est vide)
+            if (count($erreurs) == 0) {
+                $profil = new Profil();
                 $profil->setPseudo($valeurs['pseudo']);
                 $profil->setDateNaissance($date);
                 $profil->setVille($valeurs['ville']);
                 $profil->setDescription($valeurs['description']);
 
-                $em->persist($profil);
-                $em->flush();
+                $em->persist($profil);  // Nouvel objet donc doctrine
+                $em->flush();  // Insertion
 
-                $this->addFlash('success', sprintf('Le profil a bien été créé.', $profil->getPseudo()));
+                $this->addFlash('success', sprintf('Le profil %s a bien été créé.', $profil->getPseudo()));
 
-                // Redirection vers la page du profil
+                // Post/Redirect/Get : un F5 ne recrée pas le profil
                 return $this->redirectToRoute('profil_show', ['id' => $profil->getId()]);
             }
         }
 
+        // On renvoie la page html
         return $this->render('profil/formulaire.html.twig', [
             'titre' => 'Nouveau profil',
             'valeurs' => $valeurs,
