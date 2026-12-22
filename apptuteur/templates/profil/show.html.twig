@@ -16,5 +16,7 @@ Profil – {{ parent() }}
 
 <p>Inscrit le {{ profil.dateInscription|date('d/m/Y') }}</p>
 
+ <p><a class="btn" href="{{ path('profil_modifier', {id: profil.id}) }}">Modifier</a></p>  {# Pour modifier le profil #}
+
 <a href="{{ path('profil_index') }}">← Retour à la liste</a>
 {% endblock %}

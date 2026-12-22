@@ -117,4 +117,106 @@ class ProfilController extends AbstractController
             'token_id' => 'profil_nouveau',
         ]);
     }
+
+    #[Route('/profils/{id<\d+>}/modifier', name: 'profil_modifier', methods: ['GET', 'POST'])]
+    public function modifier(int $id, Request $request, ProfilRepository $repo, EntityManagerInterface $em): Response
+    {
+        $profil = $repo->find($id);
+
+        if (!$profil) {
+            throw $this->createNotFoundException('Profil introuvable');
+        }
+
+        $tokenId = 'profil_modifier_' . $id;
+
+        // Si c'est en GET : construire valeurs à partir des getters
+        $valeurs = [
+            'pseudo' => $profil->getPseudo(),
+            'dateNaissance' => $profil->getDateNaissance()->format('Y-m-d'),
+            'ville' => $profil->getVille(),
+            'description' => $profil->getDescription(),
+        ];
+        $erreurs = [];
+
+        if ($request->isMethod('POST')) {
+            // On vérifie le jeton CSRF
+            if (!$this->isCsrfTokenValid($tokenId, (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException('Jeton CSRF invalide');
+            }
+
+            // Si c'est en POST : construire valeurs à partir des getters
+            $valeurs = [
+                'pseudo' => trim((string) $request->request->get('pseudo', '')),
+                'dateNaissance' => trim((string) $request->request->get('dateNaissance', '')),
+                'ville' => trim((string) $request->request->get('ville', '')),
+                'description' => trim((string) $request->request->get('description', '')),
+            ];
+
+            // Pseudo
+            if ($valeurs['pseudo'] === '') {
+                $erreurs[] = 'Le pseudo est obligatoire.';
+            } elseif (mb_strlen($valeurs['pseudo']) > 50) {
+                $erreurs[] = 'Le pseudo ne doit pas dépasser 50 caractères.';
+            } else {
+                $existant = $repo->findOneBy(['pseudo' => $valeurs['pseudo']]);
+
+                // Erreur seulement si le pseudo appartient à un profil deja existant
+                if ($existant !== null && $existant->getId() !== $profil->getId()) {
+                    $erreurs[] = 'Ce pseudo est déjà utilisé.';
+                }
+            }
+
+            // Ville
+            if ($valeurs['ville'] === '') {
+                $erreurs[] = 'La ville est obligatoire.';
+            } elseif (mb_strlen($valeurs['ville']) > 100) {
+                $erreurs[] = 'La ville ne doit pas dépasser 100 caractères.';
+            }
+
+            // Description
+            if ($valeurs['description'] === '') {
+                $erreurs[] = 'La présentation est obligatoire.';
+            }
+
+            // Date de naissance
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeurs['dateNaissance']);
+
+            if ($date === false || $date->format('Y-m-d') !== $valeurs['dateNaissance']) {
+                $erreurs[] = 'La date de naissance est invalide.';
+            } else {
+                $aujourdhui = new \DateTimeImmutable('today');
+
+                if ($date > $aujourdhui) {
+                    $erreurs[] = 'La date de naissance ne peut pas être dans le futur.';
+                } elseif ($date > $aujourdhui->modify('-18 years')) {
+                    $erreurs[] = 'Il faut avoir au moins 18 ans.';
+                }
+            }
+
+            // Pas d'erreurs alors on modifie le profil
+            if (count($erreurs) === 0) {
+                $profil->setPseudo($valeurs['pseudo']);
+                $profil->setDateNaissance($date);
+                $profil->setVille($valeurs['ville']);
+                $profil->setDescription($valeurs['description']);
+
+                // flush() : l'objet est déjà suivi par Doctrine donc pas de persist()
+                $em->flush();
+
+                $this->addFlash('success', sprintf('Le profil %s a bien été modifié.', $profil->getPseudo()));
+
+                return $this->redirectToRoute('profil_show', ['id' => $profil->getId()]);
+            }
+        }
+
+        // On retourne la page html
+        return $this->render('profil/formulaire.html.twig', [
+            'titre' => 'Modifier le profil',
+            'valeurs' => $valeurs,
+            'erreurs' => $erreurs,
+            'action' => 'profil_modifier',
+            'parametres' => ['id' => $id],
+            'token_id' => $tokenId,
+        ]);
+    }
 }
