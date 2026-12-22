@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+
+Profil – {{ parent() }}
+
+{% endblock %}
+
+{% block body %}
+<h1>{{ profil.pseudo }}</h1>
+
+{% include 'profil/_carte.html.twig' with {profil: profil} %}  {# Carte du profil, c'est pour éviter de répéter le code de la carte dans plusieurs fichiers #}
+
+<h2>Présentation</h2>
+<p>{{ profil.description }}</p>
+
+<p>Inscrit le {{ profil.dateInscription|date('d/m/Y') }}</p>
+
+<a href="{{ path('profil_index') }}">← Retour à la liste</a>
+{% endblock %}
