@@ -17,7 +17,7 @@ Choisir un profil – {{ parent() }}
         <!-- Formulaire pour choisir le profil (vu que c'est une méthode POST) -->
         <form method="post" action="{{ path('demo_choisir', {id: profil.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('demo_choisir') }}">  <!-- CSRF token (champ caché) -->
-            <button type="submit">Choisir</button>
+            <button type="submit">Se connecter</button>
         </form>
 
     {% else %}
