@@ -66,7 +66,7 @@ class TuteurProvider
     public function find(int $id): ?array
     {
         foreach (self::TUTEURS as $tuteur) {
-            if ($tuteur['id'] === $id) {
+            if ($tuteur['id'] == $id) {
                 return $tuteur;
             }
         }

@@ -19,11 +19,11 @@ class Coeur
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]  // Contrainte sur 1ère colonne
-    private ?profil $emetteur = null;
+    private ?Profil $emetteur = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]  // Contrainte sur 2ème colonne
-    private ?profil $destinataire = null;
+    private ?Profil $destinataire = null;
 
     #[ORM\Column]
     private ?\DateTimeImmutable $dateEnvoi = null;
@@ -40,24 +40,24 @@ class Coeur
         return $this->id;
     }
 
-    public function getEmetteur(): ?profil
+    public function getEmetteur(): ?Profil
     {
         return $this->emetteur;
     }
 
-    public function setEmetteur(?profil $emetteur): static
+    public function setEmetteur(?Profil $emetteur): static
     {
         $this->emetteur = $emetteur;
 
         return $this;
     }
 
-    public function getDestinataire(): ?profil
+    public function getDestinataire(): ?Profil
     {
         return $this->destinataire;
     }
 
-    public function setDestinataire(?profil $destinataire): static
+    public function setDestinataire(?Profil $destinataire): static
     {
         $this->destinataire = $destinataire;
 

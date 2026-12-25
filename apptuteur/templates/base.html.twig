@@ -37,7 +37,7 @@
 
     </main>
 
-<!-- Ajout du TP -->
+<!-- Ajout du TP, pour se connecter à un profil -->
 {% if app.session.get('profil_pseudo') %}
  Connecté·e : <strong>{{ app.session.get('profil_pseudo') }}</strong>
  <form method="post" action="{{ path('demo_deconnexion') }}" style="display:inline">
@@ -48,6 +48,12 @@
 
  <a href="{{ path('demo_connexion') }}">Choisir un profil</a>
  
+{% endif %}
+
+
+<!-- On affiche que si on est connecté -->
+{% if app.session.get('profil_id') %}
+    <a href="{{ path('coeur_mes_coeurs') }}">Mes coeurs</a>
 {% endif %}
 
 </body>

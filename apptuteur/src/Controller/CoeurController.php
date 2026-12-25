@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 class CoeurController extends AbstractController
 {
 
+    // Pour envoyer un coeur à un profil
     #[Route('/profils/{id<\d+>}/coeur', name: 'coeur_envoyer', methods: ['POST'])]
     public function envoyer(int $id, Request $request, ProfilRepository $profilRepo, CoeurRepository $coeurRepo, EntityManagerInterface $em): Response
     {
@@ -44,7 +45,7 @@ class CoeurController extends AbstractController
 
         // Refuser un coeur envoyé à soi-même
         if ($destinataire->getId() == $emetteur->getId()) {
-            $this->addFlash('error', 'Vous ne pouvez pas vous envoyer un cœur à vous-même.');
+            $this->addFlash('error', 'Vous ne pouvez pas vous envoyer un coeur à vous-même.');
             return $this->redirectToRoute('profil_show', ['id' => $id]);
         }
 
@@ -55,7 +56,7 @@ class CoeurController extends AbstractController
         ]);
 
         if ($existant) {
-            $this->addFlash('error', 'Vous avez déjà envoyé un cœur à ce profil.');  // Message flash
+            $this->addFlash('error', 'Vous avez déjà envoyé un coeur à ce profil.');  // Message flash
             return $this->redirectToRoute('profil_show', ['id' => $id]);
         }
 
@@ -80,5 +81,72 @@ class CoeurController extends AbstractController
 
         // Rediriger vers la fiche profil_show
         return $this->redirectToRoute('profil_show', ['id' => $id]);
+    }
+
+
+
+    // Pour afficher les coeurs envoyés et reçus pour le profil
+    #[Route('/mes-coeurs', name: 'coeur_mes_coeurs', methods: ['GET'])]
+    public function mesCoeurs(Request $request, ProfilRepository $profilRepo, CoeurRepository $coeurRepo): Response
+    {
+        // Sans profil, on redirige vers la connexion
+        $profilId = $request->getSession()->get('profil_id');
+        $moi = $profilId ? $profilRepo->find($profilId) : null;
+        if (!$moi || !$moi->isActif()) {
+            $this->addFlash('error', 'Choisissez d\'abord un profil');
+            return $this->redirectToRoute('demo_connexion');
+        }
+
+        // Récupérer les coeurs envoyés
+        $envoyes = $coeurRepo->findBy(['emetteur' => $moi], ['dateEnvoi' => 'DESC']);
+
+        // Récupérer les coeurs reçus
+        $recus = $coeurRepo->findBy(['destinataire' => $moi], ['dateEnvoi' => 'DESC']);
+
+        // Pour récupérer les matchs
+        $matchs = $coeurRepo->findMatchs($moi);
+
+        return $this->render('coeur/mes_coeurs.html.twig', [
+            'matchs' => $matchs,
+            'envoyes' => $envoyes,
+            'recus' => $recus,
+        ]);
+    }
+
+
+
+    // Pour retirer un coeur qu'on aurait envoyé
+    #[Route('/coeurs/{id<\d+>}/retirer', name: 'coeur_retirer', methods: ['POST'])]
+    public function retirer(int $id, Request $request, CoeurRepository $coeurRepo, EntityManagerInterface $em): Response
+    {
+        // Vérifier le jeton CSRF
+        if (!$this->isCsrfTokenValid('coeur_retirer_' . $id, $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+
+        // Sans profil courant, on redirige vers la connexion
+        $profilId = $request->getSession()->get('profil_id');
+        if (!$profilId) {
+            $this->addFlash('error', 'Choisissez d\'abord un profil');
+            return $this->redirectToRoute('demo_connexion');
+        }
+
+        // Charger le coeur : s'il est absent, erreur 404
+        $coeur = $coeurRepo->find($id);
+        if (!$coeur) {
+            throw $this->createNotFoundException('Coeur introuvable.');
+        }
+
+        // S'il n'a pas été envoyé par le profil courant, erreur 403
+        if ($coeur->getEmetteur()->getId() != $profilId) {
+            throw $this->createAccessDeniedException('Vous ne pouvez pas retirer ce coeur.');
+        }
+
+        // 3. Supprimer, message flash et redirection
+        $em->remove($coeur);
+        $em->flush();
+        $this->addFlash('success', 'Coeur retiré.');
+
+        return $this->redirectToRoute('coeur_mes_coeurs');
     }
 }

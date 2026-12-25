@@ -10,6 +10,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+use App\Repository\CoeurRepository;
+
 class ProfilController extends AbstractController
 {
     #[Route('/profils', name: 'profil_index', methods: ['GET'])]
@@ -28,14 +30,45 @@ class ProfilController extends AbstractController
 
 
     #[Route('/profils/{id<\d+>}', name: 'profil_show', methods: ['GET'])]
-    public function show(int $id, ProfilRepository $repo): Response
+    public function show(int $id, Request $request, ProfilRepository $repo, CoeurRepository $coeurRepo): Response
     {
-        $repository = $repo->find($id);
-        if (!$repository) {
-            throw $this->createNotFoundException('Profil non trouvé');
+
+        // Charger le profil 
+        $profil = $repo->find($id);
+        if (!$profil || !$profil->isActif()) {
+            throw $this->createNotFoundException('Profil introuvable.');
         }
+
+        // Valeurs par défaut si aucun profil n'est connecté
+        $envoye = false;
+        $recu = false;
+        $match = false;
+
+        // Si un profil est connecté, vérifier les coeurs
+        $profilId = $request->getSession()->get('profil_id');
+        if ($profilId) {
+            $moi = $repo->find($profilId);
+            if ($moi && $moi->isActif()) {
+                $envoye = $coeurRepo->findOneBy([
+                    'emetteur' => $moi,
+                    'destinataire' => $profil,
+                ]) != null;
+
+                $recu = $coeurRepo->findOneBy([
+                    'emetteur' => $profil,
+                    'destinataire' => $moi,
+                ]) != null;
+
+                $match = $envoye && $recu;
+            }
+        }
+
+        // On renvoie la page html
         return $this->render('profil/show.html.twig', [
-            'profil' => $repository,
+            'profil' => $profil,
+            'envoye' => $envoye,
+            'recu' => $recu,
+            'match' => $match,
         ]);
     }
 
@@ -69,7 +102,7 @@ class ProfilController extends AbstractController
                 $erreurs[] = 'Le pseudo est obligatoire.';
             } elseif (mb_strlen($valeurs['pseudo']) > 50) {
                 $erreurs[] = 'Le pseudo ne doit pas dépasser 50 caractères.';
-            } elseif ($repo->findOneBy(['pseudo' => $valeurs['pseudo']]) !== null) {
+            } elseif ($repo->findOneBy(['pseudo' => $valeurs['pseudo']]) != null) {
                 $erreurs[] = 'Ce pseudo est déjà utilisé.';
             }
 
@@ -81,7 +114,7 @@ class ProfilController extends AbstractController
             }
 
             // Description
-            if ($valeurs['description'] === '') {
+            if ($valeurs['description'] == '') {
                 $erreurs[] = 'La présentation est obligatoire.';
             }
 
@@ -164,7 +197,7 @@ class ProfilController extends AbstractController
             ];
 
             // Pseudo
-            if ($valeurs['pseudo'] === '') {
+            if ($valeurs['pseudo'] == '') {
                 $erreurs[] = 'Le pseudo est obligatoire.';
             } elseif (mb_strlen($valeurs['pseudo']) > 50) {
                 $erreurs[] = 'Le pseudo ne doit pas dépasser 50 caractères.';
@@ -172,27 +205,27 @@ class ProfilController extends AbstractController
                 $existant = $repo->findOneBy(['pseudo' => $valeurs['pseudo']]);
 
                 // Erreur seulement si le pseudo appartient à un profil deja existant
-                if ($existant !== null && $existant->getId() !== $profil->getId()) {
+                if ($existant != null && $existant->getId() != $profil->getId()) {
                     $erreurs[] = 'Ce pseudo est déjà utilisé.';
                 }
             }
 
             // Ville
-            if ($valeurs['ville'] === '') {
+            if ($valeurs['ville'] == '') {
                 $erreurs[] = 'La ville est obligatoire.';
             } elseif (mb_strlen($valeurs['ville']) > 100) {
                 $erreurs[] = 'La ville ne doit pas dépasser 100 caractères.';
             }
 
             // Description
-            if ($valeurs['description'] === '') {
+            if ($valeurs['description'] == '') {
                 $erreurs[] = 'La présentation est obligatoire.';
             }
 
             // Date de naissance
             $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeurs['dateNaissance']);
 
-            if ($date === false || $date->format('Y-m-d') !== $valeurs['dateNaissance']) {
+            if ($date == false || $date->format('Y-m-d') != $valeurs['dateNaissance']) {
                 $erreurs[] = 'La date de naissance est invalide.';
             } else {
                 $aujourdhui = new \DateTimeImmutable('today');
@@ -205,7 +238,7 @@ class ProfilController extends AbstractController
             }
 
             // Pas d'erreurs alors on modifie le profil
-            if (count($erreurs) === 0) {
+            if (count($erreurs) == 0) {
                 $profil->setPseudo($valeurs['pseudo']);
                 $profil->setDateNaissance($date);
                 $profil->setVille($valeurs['ville']);

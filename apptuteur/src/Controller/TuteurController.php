@@ -26,15 +26,15 @@ class TuteurController extends AbstractController
 
         $tuteurs = $provider->findAll();
 
-        if ($sort !== null) {
+        if ($sort != null) {
             usort($tuteurs, function ($a, $b) use ($sort) {
-                if ($sort === 'nb_etudiants') {
+                if ($sort == 'nb_etudiants') {
                     return count($a['etudiants']) <=> count($b['etudiants']);
                 }
                 return $a[$sort] <=> $b[$sort];
             });
 
-            if ($dir === 'desc') {
+            if ($dir == 'desc') {
                 $tuteurs = array_reverse($tuteurs);
             }
         }
@@ -53,7 +53,7 @@ class TuteurController extends AbstractController
     {
         $tuteur = $provider->find($id);
 
-        if ($tuteur === null) {
+        if ($tuteur == null) {
             throw $this->createNotFoundException('Tuteur introuvable');
         }
 

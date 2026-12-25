@@ -20,8 +20,20 @@ Profil – {{ parent() }}
 
 <!-- Quand qqn est connecté et que le profil est différent -->
 {% if app.session.get('profil_id') and app.session.get('profil_id') != profil.id %}
-    {% include 'profil/_bouton_coeur.html.twig' %}
+    {% if match %}
+        <p class="badge">C'est un match !</p>  <!-- Badge pour le match -->
+    {% elseif envoye %}
+        <p class="badge">Vous lui avez envoyé un coeur</p>  <!-- Badge pour le coeur envoyé -->
+    {% elseif recu %}
+        <p class="badge">Ce profil vous a envoyé un coeur</p>  <!-- Badge pour le coeur reçu -->
+    {% endif %}
+
+    {% if not envoye %}
+        {% include 'profil/_bouton_coeur.html.twig' %}
+    {% endif %}
 {% endif %}
 
+
+<!-- Bouton de retour-->
 <a href="{{ path('profil_index') }}">Retour à la liste</a>
 {% endblock %}

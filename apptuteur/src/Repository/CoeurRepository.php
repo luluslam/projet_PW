@@ -6,6 +6,8 @@ use App\Entity\Coeur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
+use App\Entity\Profil;
+
 /**
  * @extends ServiceEntityRepository<Coeur>
  */
@@ -16,7 +18,7 @@ class CoeurRepository extends ServiceEntityRepository
         parent::__construct($registry, Coeur::class);
     }
 
-//    /**
+    //    /**
 //     * @return Coeur[] Returns an array of Coeur objects
 //     */
 //    public function findByExampleField($value): array
@@ -31,7 +33,7 @@ class CoeurRepository extends ServiceEntityRepository
 //        ;
 //    }
 
-//    public function findOneBySomeField($value): ?Coeur
+    //    public function findOneBySomeField($value): ?Coeur
 //    {
 //        return $this->createQueryBuilder('c')
 //            ->andWhere('c.exampleField = :val')
@@ -40,4 +42,24 @@ class CoeurRepository extends ServiceEntityRepository
 //            ->getOneOrNullResult()
 //        ;
 //    }
+
+
+
+    /** @return Coeur[] */
+    public function findMatchs(Profil $moi): array
+    {
+        return $this->createQueryBuilder('c')
+            ->innerJoin(
+                Coeur::class,
+                'r',
+                'WITH',
+                'r.emetteur = c.destinataire AND r.destinataire = c.emetteur'
+            )
+            ->andWhere('c.emetteur = :moi')
+            ->setParameter('moi', $moi)
+            ->orderBy('c.dateEnvoi', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
 }

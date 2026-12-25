@@ -49,11 +49,11 @@ class ProfilRepository extends ServiceEntityRepository
             ->andWhere('p.actif = :actif')
             ->setParameter('actif', true)
             ->orderBy('p.pseudo', 'ASC');
-        if ($ville !== '') {
+        if ($ville != '') {
             $qb->andWhere('p.ville = :ville')
                 ->setParameter('ville', $ville);
         }
-        if ($pseudo !== '') {  // Querybuilder
+        if ($pseudo != '') {  // Querybuilder
             $qb->andWhere('p.pseudo LIKE :pseudo')
                 ->setParameter('pseudo', '%' . $pseudo . '%');
         }
